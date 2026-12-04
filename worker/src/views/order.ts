@@ -11,7 +11,6 @@ export function renderOrder(o: {
   page: PageData | null;
   product: Product | null;
   lang: Lang;
-  testMode: boolean;
 }): Html {
   const { order, product, lang } = o;
   const t = messages(lang);
@@ -21,13 +20,16 @@ export function renderOrder(o: {
       : order.status === "cancelled"
         ? t.orderCancelled
         : t.orderPending;
+  // Current product details win so sellers can fix links; the order keeps a copy for deleted products.
+  const deliveryUrl = product ? product.deliveryUrl : order.deliveryUrl;
+  const deliveryNote = product ? product.deliveryNote : order.deliveryNote;
   const delivery =
-    order.status === "paid" && product && (product.deliveryUrl || product.deliveryNote)
+    order.status === "paid" && (deliveryUrl || deliveryNote)
       ? html`<div class="card"><strong>${t.delivery}</strong>
-${product.deliveryNote ? html`<p class="desc">${product.deliveryNote}</p>` : ""}
+${deliveryNote ? html`<p class="desc">${deliveryNote}</p>` : ""}
 ${
-  product.deliveryUrl && isSafeUrl(product.deliveryUrl)
-    ? html`<a class="btn" href="${product.deliveryUrl}" rel="noopener">${t.openDelivery}</a>`
+  deliveryUrl && isSafeUrl(deliveryUrl)
+    ? html`<a class="btn" href="${deliveryUrl}" rel="noopener">${t.openDelivery}</a>`
     : ""
 }</div>`
       : "";
@@ -43,7 +45,7 @@ ${o.page ? html`<a href="/@${o.page.username}" class="muted">← @${o.page.usern
 <div>${order.productName} · <span class="price">${formatPrice(order.amountCents, order.currency, lang)}</span></div>
 <div class="muted" style="font-size:13px">${order.buyerEmail}</div>
 <div class="note">${status}</div>
-${o.testMode ? html`<div class="muted" style="font-size:12px">${t.testMode}</div>` : ""}
+${order.testMode ? html`<div class="muted" style="font-size:12px">${t.testMode}</div>` : ""}
 </div>
 ${delivery}
 <footer class="footer"><a href="/">${t.poweredBy}</a></footer>

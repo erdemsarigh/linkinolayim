@@ -91,6 +91,7 @@ export interface Order {
   status: "pending" | "paid" | "cancelled";
   buyerEmail: string;
   buyerName: string | null;
+  testMode: boolean;
   createdAt: string;
   paidAt: string | null;
 }

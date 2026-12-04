@@ -13,6 +13,9 @@ export interface Order {
   buyerName: string | null;
   accessToken: string;
   stripeSessionId: string | null;
+  deliveryUrl: string | null;
+  deliveryNote: string | null;
+  testMode: boolean;
   createdAt: Date;
   paidAt: Date | null;
 }
@@ -27,6 +30,9 @@ export async function createOrder(
     currency: string;
     buyerEmail: string;
     buyerName: string | null;
+    deliveryUrl: string | null;
+    deliveryNote: string | null;
+    testMode: boolean;
   },
 ): Promise<Order> {
   const [order] = await sql<Order[]>`
@@ -38,6 +44,9 @@ export async function createOrder(
       currency: input.currency,
       buyer_email: input.buyerEmail,
       buyer_name: input.buyerName,
+      delivery_url: input.deliveryUrl,
+      delivery_note: input.deliveryNote,
+      test_mode: input.testMode,
       access_token: randomToken(24),
     })}
     RETURNING *`;

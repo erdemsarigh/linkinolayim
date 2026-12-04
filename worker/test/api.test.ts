@@ -17,6 +17,11 @@ describe("auth", () => {
       json: { email: `${username}@example.com`, password: "wrong-password" },
     });
     expect(bad.status).toBe(401);
+    const unknown = await new Client().request("/api/auth/login", {
+      method: "POST",
+      json: { email: `nobody-${username}@example.com`, password: "password123" },
+    });
+    expect(unknown.status).toBe(401);
     const ok = await client.request("/api/auth/login", {
       method: "POST",
       json: { email: `${username}@example.com`, password: "password123" },
@@ -162,7 +167,7 @@ describe("username change", () => {
     });
     expect(res.status).toBe(200);
     const old = await new Client().request(`/@${username}`);
-    expect(old.status).toBe(301);
+    expect(old.status).toBe(302);
     expect(old.headers.get("Location")).toBe(`/@${newName}`);
 
     const other = new Client();
@@ -229,6 +234,13 @@ describe("products and checkout", () => {
 
     const stats: Json = await (await client.request("/api/stats")).json();
     expect(stats.revenue).toEqual([{ currency: "TRY", amountCents: 12000, orders: 1 }]);
+    expect(orders[0].testMode).toBe(true);
+
+    expect((await client.request(`/api/products/${p.id}`, { method: "DELETE" })).status).toBe(200);
+    const afterDelete = await visitor.request(
+      new URL(location).pathname + new URL(location).search,
+    );
+    expect(await afterDelete.text()).toContain("https://example.com/download/ebook.pdf");
   });
 
   it("isolates products between users", async () => {

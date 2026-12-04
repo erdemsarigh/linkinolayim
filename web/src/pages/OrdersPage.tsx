@@ -47,6 +47,7 @@ export function OrdersPage() {
                       <span className={o.status === "paid" ? "text-green-700" : "text-gray-500"}>
                         {STATUS[o.status]}
                       </span>
+                      {o.testMode && <span className="ml-2 text-xs text-amber-600">Test</span>}
                     </td>
                   </tr>
                 ))}

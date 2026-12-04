@@ -29,7 +29,13 @@ export interface Stats {
   revenue: { currency: string; amountCents: number; orders: number }[];
 }
 
-export async function getStats(sql: Sql, userId: string, days: number): Promise<Stats> {
+// Revenue only counts orders from the current payment mode, so demo sales never mix with real ones.
+export async function getStats(
+  sql: Sql,
+  userId: string,
+  days: number,
+  testMode: boolean,
+): Promise<Stats> {
   const since = new Date(Date.now() - days * 86_400_000);
   const [daily, blocks, socials, products, referrers, revenue] = await Promise.all([
     sql<{ day: string; views: number; clicks: number }[]>`
@@ -55,7 +61,7 @@ export async function getStats(sql: Sql, userId: string, days: number): Promise<
         (SELECT COUNT(*) FROM events e WHERE e.product_id = p.id AND e.kind = 'product_view'
            AND e.created_at >= ${since})::int AS views,
         (SELECT COUNT(*) FROM orders o WHERE o.product_id = p.id AND o.status = 'paid'
-           AND o.created_at >= ${since})::int AS orders
+           AND o.test_mode = ${testMode} AND o.created_at >= ${since})::int AS orders
       FROM products p WHERE p.user_id = ${userId} ORDER BY views DESC, p.position`,
     sql<Stats["referrers"]>`
       SELECT referrer_host AS host, COUNT(*)::int AS views FROM events
@@ -64,7 +70,8 @@ export async function getStats(sql: Sql, userId: string, days: number): Promise<
       GROUP BY referrer_host ORDER BY views DESC LIMIT 10`,
     sql<Stats["revenue"]>`
       SELECT currency, SUM(amount_cents)::int AS amount_cents, COUNT(*)::int AS orders
-      FROM orders WHERE seller_id = ${userId} AND status = 'paid' AND created_at >= ${since}
+      FROM orders WHERE seller_id = ${userId} AND status = 'paid' AND test_mode = ${testMode}
+        AND created_at >= ${since}
       GROUP BY currency`,
   ]);
   return {

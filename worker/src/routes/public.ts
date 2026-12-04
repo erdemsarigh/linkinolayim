@@ -37,7 +37,7 @@ publicRoutes.get(`/${HANDLE}`, async (c) => {
   const username = c.req.param("handle").slice(1).toLowerCase();
   const found = await findPageByUsername(c.var.sql, username);
   if (!found) return c.html(renderNotFound("tr", username), 404);
-  if ("redirectTo" in found) return c.redirect(`/@${found.redirectTo}`, 301);
+  if ("redirectTo" in found) return c.redirect(`/@${found.redirectTo}`, 302);
   const { page } = found;
   const lang = visitorLang(c, page);
   const products = page.showProducts ? await listActiveProducts(c.var.sql, page.userId) : [];
@@ -80,7 +80,7 @@ publicRoutes.get(`/${HANDLE}/p/:productId`, async (c) => {
   const found = await loadProductPage(c);
   if (!found) return c.html(renderNotFound("tr"), 404);
   if ("redirectTo" in found) {
-    return c.redirect(`/@${found.redirectTo}/p/${c.req.param("productId")}`, 301);
+    return c.redirect(`/@${found.redirectTo}/p/${c.req.param("productId")}`, 302);
   }
   const lang = visitorLang(c, found.page);
   if (shouldTrack(c)) {
@@ -135,6 +135,9 @@ publicRoutes.post(`/${HANDLE}/p/:productId/checkout`, async (c) => {
     currency: product.currency,
     buyerEmail: parsed.data.email,
     buyerName: parsed.data.name || null,
+    deliveryUrl: product.deliveryUrl,
+    deliveryNote: product.deliveryNote,
+    testMode,
   });
   const orderUrl = `${origin}/order/${order.id}?t=${order.accessToken}&lang=${lang}`;
   if (testMode) {
@@ -174,9 +177,7 @@ publicRoutes.get("/order/:id", async (c) => {
   ]);
   const lang = page ? visitorLang(c, page) : "tr";
   c.header("Cache-Control", "no-store");
-  return c.html(
-    renderOrder({ order, page, product, lang, testMode: c.env.PAYMENTS_MODE !== "stripe" }),
-  );
+  return c.html(renderOrder({ order, page, product, lang }));
 });
 
 publicRoutes.get("/go/:blockId", async (c) => {
