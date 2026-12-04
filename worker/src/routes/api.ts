@@ -35,8 +35,13 @@ import { renderProfile } from "../views/profile";
 
 export const api = new Hono<AppEnv>();
 
-// Used to equalize login timing for unknown emails.
-const DUMMY_HASH = hashPassword("linkinolayim-dummy-password");
+// Used to equalize login timing for unknown emails. Created lazily: Workers forbid
+// random number generation outside a request.
+let dummyHash: Promise<string> | undefined;
+const getDummyHash = () => {
+  dummyHash ??= hashPassword("linkinolayim-dummy-password");
+  return dummyHash;
+};
 
 api.post("/auth/signup", async (c) => {
   const input = signupSchema.parse(await c.req.json());
@@ -62,10 +67,17 @@ api.post("/auth/signup", async (c) => {
 
 api.post("/auth/login", async (c) => {
   const input = loginSchema.parse(await c.req.json());
+  const ip = c.req.header("CF-Connecting-IP") ?? "local";
+  if (
+    c.env.LOGIN_LIMITER &&
+    !(await c.env.LOGIN_LIMITER.limit({ key: `${ip}:${input.email}` })).success
+  ) {
+    throw new HTTPException(429, { message: "Çok fazla deneme. Biraz sonra tekrar dene." });
+  }
   const [user] = await c.var.sql<
     { id: string; email: string; username: string; passwordHash: string }[]
   >`SELECT id, email, username, password_hash FROM users WHERE email = ${input.email}`;
-  const ok = await verifyPassword(input.password, user?.passwordHash ?? (await DUMMY_HASH));
+  const ok = await verifyPassword(input.password, user?.passwordHash ?? (await getDummyHash()));
   if (!user || !ok) throw new HTTPException(401, { message: "E-posta veya şifre hatalı" });
   await startSession(c, user.id);
   return c.json({ user: { id: user.id, email: user.email, username: user.username } });
@@ -201,7 +213,7 @@ api.delete("/products/:id", async (c) => {
 
 api.get("/stats", async (c) => {
   const days = z.coerce.number().int().min(1).max(90).catch(30).parse(c.req.query("days"));
-  return c.json(await getStats(c.var.sql, c.var.user.id, days));
+  return c.json(await getStats(c.var.sql, c.var.user.id, days, c.env.PAYMENTS_MODE !== "stripe"));
 });
 
 api.get("/orders", async (c) => {
