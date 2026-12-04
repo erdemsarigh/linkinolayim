@@ -1,0 +1,23 @@
+name = "linkinolayim"
+main = "worker/src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+# The dashboard SPA (web/) builds into dist/client/app and is served under /app/*.
+# Every request hits the Worker first; it forwards /app/* to ASSETS.
+[assets]
+directory = "./dist/client"
+binding = "ASSETS"
+run_worker_first = true
+
+[observability]
+enabled = true
+
+[vars]
+# "test" marks orders as paid instantly (demo); "stripe" uses Stripe Checkout.
+PAYMENTS_MODE = "test"
+
+# Secrets (`wrangler secret put <NAME>`; locally in .dev.vars):
+#   DATABASE_URL           Neon Postgres connection string (pooled endpoint)
+#   STRIPE_SECRET_KEY      required when PAYMENTS_MODE = "stripe"
+#   STRIPE_WEBHOOK_SECRET  signing secret of the /api/stripe/webhook endpoint
