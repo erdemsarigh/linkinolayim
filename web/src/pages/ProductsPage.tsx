@@ -50,6 +50,7 @@ function ProductForm({
   const set = (patch: Partial<ProductInput>) => setP({ ...p, ...patch });
 
   async function submit() {
+    if (!price.trim()) return setError("Fiyat gir");
     const cents = Math.round(Number(price.replace(",", ".")) * 100);
     if (!Number.isFinite(cents) || cents < 0) return setError("Geçerli bir fiyat gir");
     setBusy(true);
