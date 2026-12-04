@@ -18,7 +18,11 @@ const MUTATING = new Set(["POST", "PUT", "PATCH"]);
 export function createApp() {
   const app = new Hono<AppEnv>();
 
-  app.use("*", logger());
+  // Strip query strings: order links carry an access token.
+  app.use(
+    "*",
+    logger((line) => console.log(line.replace(/\?\S*/, ""))),
+  );
 
   // Dashboard SPA (built into dist/client/app); unknown /app/* paths fall back to its index.html.
   app.get("/app", (c) => c.redirect("/app/"));
