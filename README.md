@@ -13,7 +13,7 @@ Link-in-bio + satış sayfası platformu. Her kullanıcı `linkinolayim.com/@kul
 - Fiziksel ürün, dijital ürün ve hizmet satışı; ödeme sonrası teslimat bağlantısı/notu
 - İstatistikler: ziyaret, buton/sosyal tıklama, ürün görüntüleme, referrer, gelir (bot trafiği hariç)
 - Meta Pixel ve Google Analytics, QR kod ve paylaşım
-- Kullanıcı adı 14 günde bir değişebilir; eski ad 14 gün korunur ve yeni adrese 301 ile yönlenir
+- Kullanıcı adı 14 günde bir değişebilir; eski ad 14 gün korunur ve yeni adrese geçici (302) yönlendirme yapar
 - Panelde kaydetmeden canlı telefon önizlemesi
 
 ## Geliştirme
@@ -47,7 +47,7 @@ Testler `_test` ile biten veritabanını her çalıştırmada silip yeniden olu�
 3. `npx wrangler secret put DATABASE_URL`
 4. Gerçek ödeme için `wrangler.toml` içinde `PAYMENTS_MODE = "stripe"` yap ve:
    - `npx wrangler secret put STRIPE_SECRET_KEY`
-   - Stripe panelinde `https://<alan-adı>/api/stripe/webhook` adresine `checkout.session.completed` webhook'u ekle
+   - Stripe panelinde `https://<alan-adı>/api/stripe/webhook` adresine `checkout.session.completed` ve `checkout.session.async_payment_succeeded` webhook'larını ekle
    - `npx wrangler secret put STRIPE_WEBHOOK_SECRET`
 5. `pnpm deploy`
 
